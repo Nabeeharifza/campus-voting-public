@@ -1,0 +1,1127 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Campus Voting DApp</title>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/ethers/6.13.1/ethers.umd.min.js"></script>
+  <style>
+    :root {
+      --bg: #0b0f1a;
+      --panel: #12172a;
+      --panel-border: #232a42;
+      --text: #e6e9f5;
+      --muted: #8b93ad;
+      --accent: #6366f1;
+      --accent-2: #4f46e5;
+      --green: #10b981;
+      --orange: #f59e0b;
+      --red: #ef4444;
+      --input-bg: #0e1424;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      padding: 32px 16px 80px;
+    }
+
+    .wrap {
+      max-width: 1300px;
+      margin: 0 auto;
+    }
+
+    header {
+      text-align: center;
+      margin-bottom: 28px;
+    }
+
+    header h1 {
+      font-size: 32px;
+      margin: 0 0 10px;
+      color: #c7ccf0;
+    }
+
+    .badge {
+      display: inline-block;
+      background: #1e2340;
+      color: #a5b4fc;
+      border: 1px solid #3730a3;
+      padding: 5px 14px;
+      border-radius: 20px;
+      font-size: 12px;
+      letter-spacing: 1px;
+      font-weight: 700;
+    }
+
+    .tagline {
+      color: var(--muted);
+      margin: 14px 0;
+    }
+
+    .steps {
+      display: flex;
+      justify-content: center;
+      gap: 10px;
+      align-items: center;
+      flex-wrap: wrap;
+      margin-bottom: 24px;
+    }
+
+    .step {
+      background: #171d33;
+      border: 1px solid var(--panel-border);
+      padding: 8px 16px;
+      border-radius: 8px;
+      font-size: 14px;
+      color: var(--muted);
+    }
+
+    .step.active {
+      color: var(--text);
+      border-color: var(--accent);
+    }
+
+    .arrow {
+      color: var(--muted);
+    }
+
+    .grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 20px;
+    }
+
+    @media (max-width:900px) {
+      .grid {
+        grid-template-columns: 1fr;
+      }
+    }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--panel-border);
+      border-radius: 14px;
+      padding: 22px;
+      margin-bottom: 20px;
+    }
+
+    .card h2 {
+      margin: 0 0 16px;
+      font-size: 17px;
+      display: flex;
+      align-items: center;
+      gap: 10px;
+    }
+
+    .icon {
+      width: 30px;
+      height: 30px;
+      border-radius: 8px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 15px;
+      background: #1e2340;
+    }
+
+    label {
+      display: block;
+      font-size: 13px;
+      color: var(--muted);
+      margin: 14px 0 6px;
+    }
+
+    input,
+    textarea,
+    select {
+      width: 100%;
+      background: var(--input-bg);
+      border: 1px solid var(--panel-border);
+      color: var(--text);
+      padding: 11px 12px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-family: inherit;
+    }
+
+    textarea {
+      resize: vertical;
+      min-height: 70px;
+    }
+
+    input:focus,
+    textarea:focus,
+    select:focus {
+      outline: none;
+      border-color: var(--accent);
+    }
+
+    button {
+      width: 100%;
+      border: none;
+      padding: 13px;
+      border-radius: 8px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      margin-top: 14px;
+      color: white;
+      transition: opacity .15s;
+    }
+
+    button:hover {
+      opacity: .9;
+    }
+
+    button:disabled {
+      opacity: .4;
+      cursor: not-allowed;
+    }
+
+    .btn-primary {
+      background: var(--accent);
+    }
+
+    .btn-green {
+      background: var(--green);
+    }
+
+    .btn-orange {
+      background: var(--orange);
+    }
+
+    .btn-red {
+      background: var(--red);
+    }
+
+    .btn-outline {
+      background: transparent;
+      border: 1px solid var(--panel-border);
+      color: var(--text);
+    }
+
+    .btn-row {
+      display: flex;
+      gap: 10px;
+    }
+
+    .btn-row button {
+      margin-top: 14px;
+    }
+
+    .status-row {
+      display: flex;
+      justify-content: space-between;
+      padding: 9px 0;
+      border-bottom: 1px solid #1c2238;
+      font-size: 14px;
+    }
+
+    .status-row:last-child {
+      border-bottom: none;
+    }
+
+    .status-row .label {
+      color: var(--muted);
+    }
+
+    .dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--red);
+      display: inline-block;
+      margin-right: 6px;
+    }
+
+    .dot.on {
+      background: var(--green);
+    }
+
+    .section-num {
+      display: inline-flex;
+      width: 20px;
+      height: 20px;
+      background: var(--accent);
+      border-radius: 5px;
+      align-items: center;
+      justify-content: center;
+      font-size: 12px;
+      font-weight: 700;
+      margin-right: 8px;
+    }
+
+    .subhead {
+      font-size: 14px;
+      font-weight: 700;
+      margin: 18px 0 6px;
+      display: flex;
+      align-items: center;
+    }
+
+    pre.output {
+      background: var(--input-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 12px;
+      font-size: 12.5px;
+      color: #a5b4fc;
+      white-space: pre-wrap;
+      word-break: break-word;
+      min-height: 40px;
+      margin-top: 8px;
+      max-height: 320px;
+      overflow-y: auto;
+    }
+
+    .log {
+      background: var(--input-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 8px;
+      padding: 12px;
+      height: 220px;
+      overflow-y: auto;
+      font-size: 12.5px;
+      font-family: 'SF Mono', Consolas, monospace;
+    }
+
+    .log .entry {
+      padding: 5px 0;
+      border-bottom: 1px dashed #1c2238;
+      color: var(--muted);
+    }
+
+    .log .entry .t {
+      color: #5eead4;
+    }
+
+    .log .entry.err {
+      color: #fca5a5;
+    }
+
+    .log .entry.ok {
+      color: #86efac;
+    }
+
+    .tabs {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 18px;
+      flex-wrap: wrap;
+    }
+
+    .tab {
+      padding: 9px 16px;
+      border-radius: 8px;
+      border: 1px solid var(--panel-border);
+      background: #171d33;
+      color: var(--muted);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 600;
+    }
+
+    .tab.active {
+      background: var(--accent);
+      color: white;
+      border-color: var(--accent);
+    }
+
+    .tab-panel {
+      display: none;
+    }
+
+    .tab-panel.active {
+      display: block;
+    }
+
+    .stat-grid {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 12px;
+    }
+
+    @media (max-width:900px) {
+      .stat-grid {
+        grid-template-columns: repeat(2, 1fr);
+      }
+    }
+
+    .stat {
+      background: var(--input-bg);
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 14px;
+      text-align: center;
+    }
+
+    .stat .n {
+      font-size: 22px;
+      font-weight: 800;
+      color: #c7ccf0;
+    }
+
+    .stat .l {
+      font-size: 11.5px;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+
+    .election-card {
+      border: 1px solid var(--panel-border);
+      border-radius: 10px;
+      padding: 14px;
+      margin-bottom: 12px;
+      background: var(--input-bg);
+    }
+
+    .election-card h3 {
+      margin: 0 0 4px;
+      font-size: 15px;
+    }
+
+    .pill {
+      display: inline-block;
+      font-size: 11px;
+      padding: 3px 9px;
+      border-radius: 12px;
+      font-weight: 700;
+      margin-left: 8px;
+    }
+
+    .pill.Upcoming {
+      background: #1e2340;
+      color: #a5b4fc;
+    }
+
+    .pill.Active {
+      background: #0f3d2e;
+      color: #6ee7b7;
+    }
+
+    .pill.Ended {
+      background: #3d2c0f;
+      color: #fcd34d;
+    }
+
+    .pill.Closed {
+      background: #3d0f19;
+      color: #fca5a5;
+    }
+
+    .cand-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 8px 0;
+      border-top: 1px solid #1c2238;
+      font-size: 13.5px;
+    }
+
+    .cand-row.voted {
+      color: #6ee7b7;
+    }
+
+    .muted {
+      color: var(--muted);
+      font-size: 12.5px;
+    }
+
+    .full {
+      grid-column: 1/-1;
+    }
+  </style>
+</head>
+
+<body>
+  <div class="wrap">
+
+    <header>
+      <h1>Campus Voting DApp</h1>
+      <span class="badge">SEPOLIA TESTNET</span>
+      <p class="tagline">Decentralized elections and governance for campus organisations</p>
+      <div class="steps">
+        <div class="step active" id="stepWallet">1 Connect Wallet</div>
+        <span class="arrow">&rarr;</span>
+        <div class="step" id="stepContract">2 Load Contract</div>
+        <span class="arrow">&rarr;</span>
+        <div class="step" id="stepInteract">3 Interact</div>
+      </div>
+    </header>
+
+    <div class="grid">
+
+      <!-- WALLET CONNECTION -->
+      <div class="card">
+        <h2><span class="icon">🔗</span> Wallet Connection</h2>
+        <button class="btn-primary" onclick="connectWallet()">Connect MetaMask</button>
+        <div style="margin-top:14px;">
+          <div class="status-row"><span class="label"><span class="dot" id="statusDot"></span>Status</span><span
+              id="walletStatus">Not connected</span></div>
+          <div class="status-row"><span class="label">Wallet</span><span id="walletAddress">–</span></div>
+          <div class="status-row"><span class="label">Network</span><span id="walletNetwork">–</span></div>
+          <div class="status-row"><span class="label">Role</span><span id="walletRole">–</span></div>
+        </div>
+      </div>
+
+      <!-- SMART CONTRACT -->
+      <div class="card">
+        <h2><span class="icon">📄</span> Smart Contract</h2>
+        <label>Contract Address (Sepolia)</label>
+        <input id="contractAddress" value="0x4911aD21b8A38c77D044bCB5c95f045E9C37cfBD" readonly />
+        <button class="btn-green" onclick="loadContract()">Load Contract</button>
+        <div class="status-row" style="margin-top:10px;"><span class="label">Status</span><span id="contractStatus">Not
+            loaded</span></div>
+        <div class="status-row"><span class="label">Admin (owner)</span><span id="ownerAddress">–</span></div>
+      </div>
+
+      <!-- DASHBOARD -->
+      <div class="card full">
+        <h2><span class="icon">📊</span> Dashboard</h2>
+        <div class="stat-grid">
+          <div class="stat">
+            <div class="n" id="statTotalElections">0</div>
+            <div class="l">Total Elections</div>
+          </div>
+          <div class="stat">
+            <div class="n" id="statActiveElections">0</div>
+            <div class="l">Active Elections</div>
+          </div>
+          <div class="stat">
+            <div class="n" id="statEndedElections">0</div>
+            <div class="l">Ended Elections</div>
+          </div>
+          <div class="stat">
+            <div class="n" id="statVerifiedStudents">0</div>
+            <div class="l">Verified Students</div>
+          </div>
+          <div class="stat">
+            <div class="n" id="statTotalCandidates">0</div>
+            <div class="l">Total Candidates</div>
+          </div>
+          <div class="stat">
+            <div class="n" id="statTotalVotes">0</div>
+            <div class="l">Total Votes Cast</div>
+          </div>
+          <div class="stat">
+            <div class="n" id="statTurnout">0%</div>
+            <div class="l">Voting Turnout</div>
+          </div>
+          <div class="stat">
+            <div class="n" id="statElectionCountRaw">0</div>
+            <div class="l">Election Count (chain)</div>
+          </div>
+        </div>
+        <button class="btn-outline" onclick="refreshDashboard()">Refresh Dashboard</button>
+      </div>
+
+      <!-- TABS: ADMIN / STUDENT -->
+      <div class="card full">
+        <div class="tabs">
+          <div class="tab active" onclick="switchTab('admin')" id="tabBtnAdmin">🛡️ Admin Panel</div>
+          <div class="tab" onclick="switchTab('vote')" id="tabBtnVote">🗳️ Elections &amp; Voting</div>
+          <div class="tab" onclick="switchTab('results')" id="tabBtnResults">📈 Results &amp; Audit</div>
+        </div>
+
+        <!-- ===================== ADMIN TAB ===================== -->
+        <div class="tab-panel active" id="tabAdmin">
+          <div class="grid">
+            <div>
+              <div class="subhead"><span class="section-num">1</span>Create Election</div>
+              <label>Election Title</label>
+              <input id="e_title" placeholder="Student Union President 2026" />
+              <label>Description</label>
+              <textarea id="e_desc" placeholder="Annual election for Student Union President"></textarea>
+
+              <label style="display:flex;align-items:center;gap:8px;cursor:pointer;">
+                <input type="checkbox" id="e_start_now" style="width:auto;" checked onchange="toggleStartPicker()" />
+                <span style="color:var(--text);font-size:13px;">Start voting soon (in ~10 minutes)</span>
+              </label>
+              <label>Voting Starts</label>
+              <input type="datetime-local" id="e_start_dt" disabled />
+
+              <label>Voting Ends</label>
+              <input type="datetime-local" id="e_end_dt" />
+              <p class="muted" id="e_time_preview" style="margin-top:6px;"></p>
+
+              <button class="btn-primary" onclick="createElection()">Create Election</button>
+
+              <div class="subhead" style="margin-top:26px;"><span class="section-num">2</span>Add Candidate</div>
+              <label>Election ID</label>
+              <input id="c_electionId" placeholder="1" />
+              <label>Candidate Name</label>
+              <input id="c_name" placeholder="Alice Perera" />
+              <label>Position</label>
+              <input id="c_position" placeholder="President" />
+              <label>Department (optional)</label>
+              <input id="c_department" placeholder="Computer Science" />
+              <label>Faculty (optional)</label>
+              <input id="c_faculty" placeholder="Faculty of Computing" />
+              <label>Photo URL (optional)</label>
+              <input id="c_photo" placeholder="https://..." />
+              <label>Manifesto (optional)</label>
+              <textarea id="c_manifesto" placeholder="What the candidate stands for"></textarea>
+              <button class="btn-green" onclick="addCandidate()">Add Candidate</button>
+            </div>
+
+            <div>
+              <div class="subhead"><span class="section-num">3</span>Verify Student</div>
+              <label>Student Wallet Address</label>
+              <input id="v_address" placeholder="0x bidder ..." />
+              <label>Student Name (optional)</label>
+              <input id="v_name" placeholder="Alice Perera" />
+              <label>Student ID (optional)</label>
+              <input id="v_studentId" placeholder="ST0012345" />
+              <div class="btn-row">
+                <button class="btn-primary" onclick="verifyStudent()">Verify Student</button>
+                <button class="btn-red" onclick="removeVerification()">Remove Verification</button>
+              </div>
+
+              <div class="subhead" style="margin-top:26px;"><span class="section-num">4</span>Check Student Status</div>
+              <label>Address</label>
+              <input id="chk_address" placeholder="0x ..." />
+              <button class="btn-outline" onclick="checkStudent()">Check isVerified</button>
+              <pre class="output" id="checkStudentOut">–</pre>
+
+              <div class="subhead" style="margin-top:26px;"><span class="section-num">5</span>Close Election Early</div>
+              <label>Election ID</label>
+              <input id="close_electionId" placeholder="1" />
+              <button class="btn-orange" onclick="closeElection()">Close Election</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- ===================== VOTE TAB ===================== -->
+        <div class="tab-panel" id="tabVote">
+          <div class="btn-row" style="margin-bottom:10px;">
+            <button class="btn-outline" onclick="loadElections()">Load / Refresh Elections</button>
+          </div>
+          <div id="electionsList"></div>
+        </div>
+
+        <!-- ===================== RESULTS TAB ===================== -->
+        <div class="tab-panel" id="tabResults">
+          <label>Election ID</label>
+          <input id="r_electionId" placeholder="1" />
+          <button class="btn-primary" onclick="loadResults()">Get Results</button>
+          <pre class="output" id="resultsOut">–</pre>
+
+          <div class="subhead" style="margin-top:20px;">Transparency &amp; Audit</div>
+          <p class="muted">Every vote cast or changed emits an on-chain event. Use the Activity Log below, or view the
+            contract directly on the <a href="#" id="explorerLink" target="_blank" style="color:#a5b4fc;">Sepolia block
+              explorer</a>,
+            to independently verify results.</p>
+        </div>
+      </div>
+
+      <!-- ACTIVITY LOG -->
+      <div class="card full">
+        <h2><span class="icon">📜</span> Activity Log</h2>
+        <div class="log" id="activityLog"></div>
+      </div>
+
+    </div>
+  </div>
+
+  <script>
+    /* ==========================================================================
+       CampusVoting DApp — Frontend
+       Requires: ethers.js v6 (loaded via CDN above), MetaMask, Sepolia testnet.
+       ========================================================================== */
+
+    const CONTRACT_ABI = [
+      "function owner() view returns (address)",
+      "function electionCount() view returns (uint256)",
+      "function totalVerifiedStudents() view returns (uint256)",
+      "function createElection(string _title, string _description, uint256 _startTime, uint256 _endTime) returns (uint256)",
+      "function closeElection(uint256 _electionId)",
+      "function addCandidate(uint256 _electionId, string _name, string _position, string _department, string _faculty, string _photoUrl, string _manifesto) returns (uint256)",
+      "function editCandidate(uint256 _electionId, uint256 _candidateId, string _name, string _position, string _department, string _faculty, string _photoUrl, string _manifesto)",
+      "function removeCandidate(uint256 _electionId, uint256 _candidateId)",
+      "function verifyStudent(address _student, string _name, string _studentId)",
+      "function removeStudentVerification(address _student)",
+      "function castVote(uint256 _electionId, uint256 _candidateId)",
+      "function getElection(uint256 _electionId) view returns (uint256 id, string title, string description, uint256 startTime, uint256 endTime, uint256 candidateCount, uint256 totalVotes, bool closed, uint8 status)",
+      "function getElectionStatus(uint256 _electionId) view returns (uint8)",
+      "function getCandidate(uint256 _electionId, uint256 _candidateId) view returns (uint256 id, string name, string position, string department, string faculty, string photoUrl, string manifesto, uint256 voteCount)",
+      "function getWinner(uint256 _electionId) view returns (uint256 winnerId, string winnerName, uint256 winnerVotes)",
+      "function isStudentVerified(address _student) view returns (bool)",
+      "function getStudent(address _student) view returns (bool verified, string name, string studentId)",
+      "function hasVoted(uint256 _electionId, address _voter) view returns (bool)",
+      "function getVotedCandidate(uint256 _electionId, address _voter) view returns (uint256)",
+      "function getElectionCount() view returns (uint256)",
+      "event ElectionCreated(uint256 indexed electionId, string title, uint256 startTime, uint256 endTime)",
+      "event CandidateAdded(uint256 indexed electionId, uint256 indexed candidateId, string name, string position)",
+      "event StudentVerified(address indexed student, string name, string studentId)",
+      "event StudentVerificationRemoved(address indexed student)",
+      "event VoteCast(uint256 indexed electionId, uint256 indexed candidateId, address indexed voter)",
+      "event VoteChanged(uint256 indexed electionId, uint256 oldCandidateId, uint256 newCandidateId, address indexed voter)",
+      "event ElectionClosed(uint256 indexed electionId)"
+    ];
+
+    const SEPOLIA_CHAIN_ID = 11155111n;
+    const STATUS_LABELS = ["Upcoming", "Active", "Ended", "Closed"];
+
+    let provider, signer, contract, userAddress, ownerAddress;
+
+    // ---------------------------- Logging helper ----------------------------
+
+    function log(message, type = "") {
+      const el = document.getElementById("activityLog");
+      const time = new Date().toLocaleTimeString();
+      const div = document.createElement("div");
+      div.className = "entry" + (type ? " " + type : "");
+      div.innerHTML = `<span class="t">[${time}]</span> ${message}`;
+      el.prepend(div);
+    }
+
+    function short(addr) {
+      return addr ? addr.slice(0, 6) + "..." + addr.slice(-4) : "–";
+    }
+
+    // ---------------------------- Tabs ----------------------------
+
+    function switchTab(name) {
+      ["admin", "vote", "results"].forEach((t) => {
+        document.getElementById("tab" + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle("active", t === name);
+        document.getElementById("tabBtn" + t.charAt(0).toUpperCase() + t.slice(1)).classList.toggle("active", t === name);
+      });
+    }
+
+    // ---------------------------- Wallet connection ----------------------------
+
+    async function connectWallet() {
+      if (!window.ethereum) {
+        log("MetaMask is not installed. Please install it to use this DApp.", "err");
+        alert("MetaMask not detected. Please install the MetaMask browser extension.");
+        return;
+      }
+      try {
+        provider = new ethers.BrowserProvider(window.ethereum);
+        const accounts = await provider.send("eth_requestAccounts", []);
+        signer = await provider.getSigner();
+        userAddress = accounts[0];
+
+        const network = await provider.getNetwork();
+        document.getElementById("walletAddress").textContent = short(userAddress);
+        document.getElementById("walletNetwork").textContent = network.name + " (chainId " + network.chainId + ")";
+        document.getElementById("walletStatus").textContent = "Connected";
+        document.getElementById("statusDot").classList.add("on");
+        document.getElementById("stepWallet").classList.add("active");
+        document.getElementById("stepContract").classList.add("active");
+
+        if (network.chainId !== SEPOLIA_CHAIN_ID) {
+          log("Warning: connected wallet is not on the Sepolia testnet.", "err");
+        } else {
+          log("Wallet connected: " + userAddress, "ok");
+        }
+
+        window.ethereum.on("accountsChanged", () => window.location.reload());
+        window.ethereum.on("chainChanged", () => window.location.reload());
+
+        updateRoleLabel();
+      } catch (err) {
+        log("Wallet connection failed: " + (err.message || err), "err");
+      }
+    }
+
+    function updateRoleLabel() {
+      if (!userAddress) return;
+      let role = "Student / Guest";
+      if (ownerAddress && userAddress.toLowerCase() === ownerAddress.toLowerCase()) {
+        role = "Administrator (Owner)";
+      }
+      document.getElementById("walletRole").textContent = role;
+    }
+
+    // ---------------------------- Contract loading ----------------------------
+
+    async function loadContract() {
+      const address = document.getElementById("contractAddress").value.trim();
+      if (!address) { alert("Enter a contract address first."); return; }
+      if (!signer) { alert("Connect your wallet first."); return; }
+
+      try {
+        contract = new ethers.Contract(address, CONTRACT_ABI, signer);
+        ownerAddress = await contract.owner();
+
+        document.getElementById("contractStatus").textContent = "Loaded";
+        document.getElementById("ownerAddress").textContent = short(ownerAddress);
+        document.getElementById("stepInteract").classList.add("active");
+        document.getElementById("explorerLink").href = "https://sepolia.etherscan.io/address/" + address;
+
+        updateRoleLabel();
+        log("Contract loaded at " + address, "ok");
+
+        await refreshDashboard();
+        await loadElections();
+      } catch (err) {
+        log("Failed to load contract: " + (err.message || err), "err");
+        document.getElementById("contractStatus").textContent = "Failed to load";
+      }
+    }
+
+    // ---------------------------- Dashboard ----------------------------
+
+    async function refreshDashboard() {
+      if (!contract) { alert("Load the contract first."); return; }
+      try {
+        const count = await contract.getElectionCount();
+        const totalVerified = await contract.totalVerifiedStudents();
+
+        let active = 0, ended = 0, totalCandidates = 0, totalVotes = 0;
+
+        for (let i = 1; i <= Number(count); i++) {
+          const e = await contract.getElection(i);
+          const status = Number(e.status);
+          if (status === 1) active++;
+          if (status === 2 || status === 3) ended++;
+          totalCandidates += Number(e.candidateCount);
+          totalVotes += Number(e.totalVotes);
+        }
+
+        document.getElementById("statTotalElections").textContent = count.toString();
+        document.getElementById("statElectionCountRaw").textContent = count.toString();
+        document.getElementById("statActiveElections").textContent = active;
+        document.getElementById("statEndedElections").textContent = ended;
+        document.getElementById("statVerifiedStudents").textContent = totalVerified.toString();
+        document.getElementById("statTotalCandidates").textContent = totalCandidates;
+        document.getElementById("statTotalVotes").textContent = totalVotes;
+
+        const turnout = Number(totalVerified) > 0 ? ((totalVotes / Number(totalVerified)) * 100).toFixed(1) : "0";
+        document.getElementById("statTurnout").textContent = turnout + "%";
+
+        log("Dashboard refreshed.", "ok");
+      } catch (err) {
+        log("Dashboard refresh failed: " + (err.message || err), "err");
+      }
+    }
+
+    // ---------------------------- Admin: elections & candidates ----------------------------
+
+    // ---- Date/time picker helpers (no manual unix-timestamp math needed) ----
+
+    function toDatetimeLocalValue(date) {
+      // Formats a JS Date as "YYYY-MM-DDTHH:mm" in the user's local time, for <input type="datetime-local">
+      const pad = (n) => String(n).padStart(2, "0");
+      return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())}T${pad(date.getHours())}:${pad(date.getMinutes())}`;
+    }
+
+    function datetimeLocalToUnixSeconds(value) {
+      // <input type="datetime-local"> gives a string with no timezone; the Date constructor
+      // interprets it in the browser's local timezone, which is what we want here.
+      return Math.floor(new Date(value).getTime() / 1000);
+    }
+
+    function toggleStartPicker() {
+      const useNow = document.getElementById("e_start_now").checked;
+      document.getElementById("e_start_dt").disabled = useNow;
+      updateTimePreview();
+    }
+
+    function updateTimePreview() {
+      const useNow = document.getElementById("e_start_now").checked;
+      const startVal = useNow
+        ? toDatetimeLocalValue(new Date(Date.now() + 10 * 60 * 1000))
+        : document.getElementById("e_start_dt").value;
+      const endVal = document.getElementById("e_end_dt").value;
+      const preview = document.getElementById("e_time_preview");
+      if (!preview) return;
+      const startTxt = startVal ? new Date(startVal).toLocaleString() : "–";
+      const endTxt = endVal ? new Date(endVal).toLocaleString() : "–";
+      preview.textContent = `Voting window: ${startTxt} → ${endTxt}`;
+    }
+
+    function initDefaultElectionTimes() {
+      const startInput = document.getElementById("e_start_dt");
+      const endInput = document.getElementById("e_end_dt");
+      if (!startInput || !endInput) return;
+      startInput.value = toDatetimeLocalValue(new Date(Date.now() + 10 * 60 * 1000));
+      endInput.value = toDatetimeLocalValue(new Date(Date.now() + 70 * 60 * 1000));
+      startInput.addEventListener("change", updateTimePreview);
+      endInput.addEventListener("change", updateTimePreview);
+      updateTimePreview();
+    }
+
+    async function createElection() {
+      if (!contract) return alert("Load the contract first.");
+      const title = document.getElementById("e_title").value.trim();
+      const desc = document.getElementById("e_desc").value.trim();
+      const useNow = document.getElementById("e_start_now").checked;
+      const endVal = document.getElementById("e_end_dt").value;
+
+      if (!title) return alert("Election title is required.");
+      if (!endVal) return alert("Pick an end date/time.");
+
+      const start = useNow
+        ? Math.floor(Date.now() / 1000) + 600 // 10 minutes from now — gives time to add candidates first
+        : datetimeLocalToUnixSeconds(document.getElementById("e_start_dt").value);
+      const end = datetimeLocalToUnixSeconds(endVal);
+
+      if (!start || !end) return alert("Please pick valid dates.");
+      if (end <= start) return alert("End time must be after start time.");
+      if (end <= Math.floor(Date.now() / 1000)) return alert("End time must be in the future.");
+
+      try {
+        log("Sending createElection transaction...");
+        const tx = await contract.createElection(title, desc, start, end);
+        log("Tx sent: " + tx.hash);
+        const receipt = await tx.wait();
+        log("Election created. Block #" + receipt.blockNumber + " · Tx " + short(tx.hash), "ok");
+        await refreshDashboard();
+        await loadElections();
+      } catch (err) {
+        log("createElection failed: " + parseError(err), "err");
+      }
+    }
+
+    async function addCandidate() {
+      if (!contract) return alert("Load the contract first.");
+      const electionId = document.getElementById("c_electionId").value.trim();
+      const name = document.getElementById("c_name").value.trim();
+      const position = document.getElementById("c_position").value.trim();
+      const department = document.getElementById("c_department").value.trim();
+      const faculty = document.getElementById("c_faculty").value.trim();
+      const photo = document.getElementById("c_photo").value.trim();
+      const manifesto = document.getElementById("c_manifesto").value.trim();
+
+      if (!electionId || !name || !position) return alert("Election ID, name and position are required.");
+
+      try {
+        log("Sending addCandidate transaction...");
+        const tx = await contract.addCandidate(electionId, name, position, department, faculty, photo, manifesto);
+        log("Tx sent: " + tx.hash);
+        const receipt = await tx.wait();
+        log("Candidate added. Block #" + receipt.blockNumber + " · Tx " + short(tx.hash), "ok");
+        await refreshDashboard();
+        await loadElections();
+      } catch (err) {
+        log("addCandidate failed: " + parseError(err), "err");
+      }
+    }
+
+    async function closeElection() {
+      if (!contract) return alert("Load the contract first.");
+      const electionId = document.getElementById("close_electionId").value.trim();
+      if (!electionId) return alert("Enter an election ID.");
+      try {
+        log("Closing election " + electionId + "...");
+        const tx = await contract.closeElection(electionId);
+        await tx.wait();
+        log("Election " + electionId + " closed.", "ok");
+        await refreshDashboard();
+        await loadElections();
+      } catch (err) {
+        log("closeElection failed: " + parseError(err), "err");
+      }
+    }
+
+    // ---------------------------- Admin: student verification ----------------------------
+
+    async function verifyStudent() {
+      if (!contract) return alert("Load the contract first.");
+      const addr = document.getElementById("v_address").value.trim();
+      const name = document.getElementById("v_name").value.trim();
+      const studentId = document.getElementById("v_studentId").value.trim();
+      if (!addr) return alert("Enter a wallet address.");
+      try {
+        log("Verifying student " + short(addr) + "...");
+        const tx = await contract.verifyStudent(addr, name, studentId);
+        await tx.wait();
+        log("Student " + short(addr) + " verified.", "ok");
+        await refreshDashboard();
+      } catch (err) {
+        log("verifyStudent failed: " + parseError(err), "err");
+      }
+    }
+
+    async function removeVerification() {
+      if (!contract) return alert("Load the contract first.");
+      const addr = document.getElementById("v_address").value.trim();
+      if (!addr) return alert("Enter a wallet address.");
+      try {
+        log("Removing verification for " + short(addr) + "...");
+        const tx = await contract.removeStudentVerification(addr);
+        await tx.wait();
+        log("Verification removed for " + short(addr) + ".", "ok");
+        await refreshDashboard();
+      } catch (err) {
+        log("removeStudentVerification failed: " + parseError(err), "err");
+      }
+    }
+
+    async function checkStudent() {
+      if (!contract) return alert("Load the contract first.");
+      const addr = document.getElementById("chk_address").value.trim();
+      if (!addr) return alert("Enter a wallet address.");
+      try {
+        const s = await contract.getStudent(addr);
+        document.getElementById("checkStudentOut").textContent = JSON.stringify({
+          verified: s.verified,
+          name: s.name,
+          studentId: s.studentId
+        }, null, 2);
+      } catch (err) {
+        document.getElementById("checkStudentOut").textContent = "Error: " + parseError(err);
+      }
+    }
+
+    // ---------------------------- Elections & Voting ----------------------------
+
+    async function loadElections() {
+      if (!contract) return alert("Load the contract first.");
+      const container = document.getElementById("electionsList");
+      container.innerHTML = "<p class='muted'>Loading elections...</p>";
+
+      try {
+        const count = Number(await contract.getElectionCount());
+        if (count === 0) {
+          container.innerHTML = "<p class='muted'>No elections created yet.</p>";
+          return;
+        }
+
+        let html = "";
+        for (let id = 1; id <= count; id++) {
+          const e = await contract.getElection(id);
+          const status = STATUS_LABELS[Number(e.status)];
+          const voted = userAddress ? await contract.hasVoted(id, userAddress) : false;
+          let votedCandidateId = null;
+          if (voted) votedCandidateId = Number(await contract.getVotedCandidate(id, userAddress));
+
+          html += `<div class="election-card" id="election-${id}">
+        <h3>#${id} — ${escapeHtml(e.title)} <span class="pill ${status}">${status}</span></h3>
+        <p class="muted">${escapeHtml(e.description)}</p>
+        <p class="muted">Start: ${new Date(Number(e.startTime) * 1000).toLocaleString()} &nbsp;|&nbsp;
+        End: ${new Date(Number(e.endTime) * 1000).toLocaleString()} &nbsp;|&nbsp;
+        Total votes: ${e.totalVotes}</p>
+        <div id="candidates-${id}"></div>
+      </div>`;
+        }
+        container.innerHTML = html;
+
+        for (let id = 1; id <= count; id++) {
+          await renderCandidates(id);
+        }
+      } catch (err) {
+        container.innerHTML = "<p class='muted'>Failed to load elections.</p>";
+        log("loadElections failed: " + parseError(err), "err");
+      }
+    }
+
+    async function renderCandidates(electionId) {
+      const e = await contract.getElection(electionId);
+      const candCount = Number(e.candidateCount);
+      const target = document.getElementById("candidates-" + electionId);
+      if (!target) return;
+
+      const voted = userAddress ? await contract.hasVoted(electionId, userAddress) : false;
+      const votedCandidateId = voted ? Number(await contract.getVotedCandidate(electionId, userAddress)) : null;
+      const status = Number(e.status); // 0 upcoming, 1 active, 2 ended, 3 closed
+
+      let html = "";
+      for (let cid = 1; cid <= candCount; cid++) {
+        let c;
+        try { c = await contract.getCandidate(electionId, cid); } catch (e) { continue; }
+        const isVoted = votedCandidateId === cid;
+        html += `<div class="cand-row ${isVoted ? "voted" : ""}">
+      <span>#${cid} ${escapeHtml(c.name)} — ${escapeHtml(c.position)} ${isVoted ? " ✅ your vote" : ""}
+        <br/><span class="muted">${c.voteCount} vote(s)${c.department ? " · " + escapeHtml(c.department) : ""}</span></span>
+      <button style="width:auto;margin:0;padding:8px 14px;" class="${isVoted ? 'btn-outline' : 'btn-primary'}"
+        onclick="castVote(${electionId}, ${cid})" ${status !== 1 ? "disabled" : ""}>
+        ${voted ? (isVoted ? "Voted" : "Change Vote") : "Vote"}
+      </button>
+    </div>`;
+      }
+      if (candCount === 0) html = "<p class='muted'>No candidates added yet.</p>";
+      if (status !== 1) html += `<p class="muted" style="margin-top:8px;">Voting period is not active for this election.</p>`;
+      target.innerHTML = html;
+    }
+
+    async function castVote(electionId, candidateId) {
+      if (!contract) return alert("Load the contract first.");
+      if (!confirm("Are you sure you want to vote for candidate #" + candidateId + " in election #" + electionId + "?")) return;
+
+      try {
+        log(`Sending vote for candidate #${candidateId} in election #${electionId}...`);
+        const tx = await contract.castVote(electionId, candidateId);
+        log("Tx sent: " + tx.hash);
+        const receipt = await tx.wait();
+        log(`Vote recorded. Block #${receipt.blockNumber} · Tx ${short(tx.hash)}`, "ok");
+        await renderCandidates(electionId);
+        await refreshDashboard();
+      } catch (err) {
+        log("castVote failed: " + parseError(err), "err");
+      }
+    }
+
+    // ---------------------------- Results ----------------------------
+
+    async function loadResults() {
+      if (!contract) return alert("Load the contract first.");
+      const electionId = document.getElementById("r_electionId").value.trim();
+      if (!electionId) return alert("Enter an election ID.");
+
+      try {
+        const e = await contract.getElection(electionId);
+        const candCount = Number(e.candidateCount);
+        const winner = await contract.getWinner(electionId);
+
+        const candidates = [];
+        for (let cid = 1; cid <= candCount; cid++) {
+          try {
+            const c = await contract.getCandidate(electionId, cid);
+            const pct = Number(e.totalVotes) > 0 ? ((Number(c.voteCount) / Number(e.totalVotes)) * 100).toFixed(1) : "0";
+            candidates.push({
+              id: cid, name: c.name, position: c.position,
+              votes: Number(c.voteCount), percentage: pct + "%"
+            });
+          } catch (err) { /* removed candidate, skip */ }
+        }
+
+        const result = {
+          electionId: Number(e.id),
+          title: e.title,
+          status: STATUS_LABELS[Number(e.status)],
+          totalVotes: Number(e.totalVotes),
+          winner: winner.winnerId > 0 ? { id: Number(winner.winnerId), name: winner.winnerName, votes: Number(winner.winnerVotes) } : "No votes cast yet",
+          candidates
+        };
+
+        document.getElementById("resultsOut").textContent = JSON.stringify(result, null, 2);
+        log("Results loaded for election #" + electionId, "ok");
+      } catch (err) {
+        document.getElementById("resultsOut").textContent = "Error: " + parseError(err);
+        log("loadResults failed: " + parseError(err), "err");
+      }
+    }
+
+    // ---------------------------- Utilities ----------------------------
+
+    function parseError(err) {
+      if (err?.reason) return err.reason;
+      if (err?.data?.message) return err.data.message;
+      if (err?.message) return err.message.slice(0, 200);
+      return String(err);
+    }
+
+    function escapeHtml(str) {
+      if (!str) return "";
+      return str.replace(/[&<>"']/g, (m) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      }[m]));
+    }
+
+    // Set sensible default election times as soon as the page loads
+    document.addEventListener("DOMContentLoaded", initDefaultElectionTimes);
+  </script>
+</body>
+
+</html>
